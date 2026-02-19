@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Generator Notaris</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #0066cc;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .app-wrapper {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-section, .preview-section {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #0066cc;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+            font-size: 14px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-row > div {
+            flex: 1;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary { background: #0066cc; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #ffc107; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        #items-container {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 15px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f9f9f9;
+        }
+
+        .item-card {
+            background: white;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-left: 3px solid #0066cc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-name {
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .item-detail {
+            font-size: 12px;
+            color: #666;
+            margin-top: 3px;
+        }
+
+        .item-price {
+            font-weight: bold;
+            color: #28a745;
+            margin: 0 10px;
+            font-size: 14px;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+            min-width: auto;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-style: italic;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* PREVIEW STYLES */
+        .invoice-preview {
+            padding: 20px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            min-height: 800px;
+        }
+
+        .preview-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #000;
+        }
+
+        .company-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #000;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .company-address {
+            font-size: 11px;
+            color: #333;
+            line-height: 1.3;
+        }
+
+        .invoice-title {
+            font-size: 20px;
+            text-align: center;
+            margin: 25px 0;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        .invoice-number {
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        .client-info {
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .client-address {
+            white-space: normal;
+            word-wrap: break-word;
+            max-width: 100%;
+            line-height: 1.4;
+        }
+
+        /* TABEL */
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 12px;
+            table-layout: fixed;
+        }
+
+        .invoice-table th {
+            background: #f0f0f0;
+            padding: 8px 10px;
+            border: 1px solid #000;
+            text-align: center;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+
+        .invoice-table td {
+            padding: 8px 10px;
+            border: 1px solid #000;
+            vertical-align: top;
+        }
+
+        .invoice-table td:first-child {
+            text-align: left;
+            word-wrap: break-word;
+        }
+
+        .invoice-table td:last-child {
+            text-align: right;
+        }
+
+        .total-row {
+            font-weight: bold;
+            background: #f0f0f0;
+        }
+
+        .notes {
+            margin-top: 25px;
+            font-size: 11px;
+            padding: 12px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            white-space: pre-line;
+            min-height: 80px;
+        }
+
+        /* TANDA TANGAN DENGAN JARAK JAUH */
+        .signature-section {
+            margin-top: 60px;
+            text-align: right;
+        }
+
+        .signature-date {
+            font-size: 12px;
+            margin-bottom: 80px; /* JARAK SANGAT JAUH */
+        }
+
+        .signature-name {
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 0; /* Reset */
+        }
+
+        /* MODAL EDIT */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal h3 {
+            margin-bottom: 15px;
+            color: #0066cc;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* NOTIFICATION */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: #28a745;
+            color: white;
+            border-radius: 5px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* PRINT STYLES - SAMA DENGAN PDF */
+        @media print {
+            body * {
+                visibility: hidden;
+                margin: 0;
+                padding: 0;
+            }
+            
+            .print-container, .print-container * {
+                visibility: visible;
+            }
+            
+            .print-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 210mm;
+                min-height: 297mm;
+                padding: 15mm;
+                margin: 0;
+                font-family: 'Times New Roman', Times, serif;
+                font-size: 11pt;
+                line-height: 1.4;
+                background: white;
+            }
+            
+            .print-header {
+                text-align: center;
+                margin-bottom: 10mm;
+                padding-bottom: 3mm;
+                border-bottom: 1pt solid #000;
+            }
+            
+            .print-company {
+                font-size: 14pt;
+                font-weight: bold;
+                margin-bottom: 2mm;
+                text-transform: uppercase;
+            }
+            
+            .print-address {
+                font-size: 9pt;
+                line-height: 1.3;
+                word-wrap: break-word;
+            }
+            
+            .print-title {
+                font-size: 18pt;
+                text-align: center;
+                margin: 5mm 0 4mm 0;
+                font-weight: bold;
+                text-decoration: underline;
+            }
+            
+            .print-number {
+                text-align: center;
+                font-size: 11pt;
+                margin-bottom: 5mm;
+                font-weight: bold;
+            }
+            
+            .print-client {
+                margin-bottom: 5mm;
+                padding-bottom: 2mm;
+                border-bottom: 0.5pt solid #ccc;
+            }
+            
+            .print-client-title {
+                font-weight: bold;
+                margin-bottom: 1mm;
+            }
+            
+            .print-client-address {
+                white-space: normal;
+                word-wrap: break-word;
+                line-height: 1.3;
+            }
+            
+            .print-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin: 4mm 0;
+                font-size: 9.5pt;
+                table-layout: fixed;
+            }
+            
+            .print-table th {
+                background: #f0f0f0 !important;
+                padding: 2mm 3mm;
+                border: 0.75pt solid #000;
+                text-align: center;
+                font-weight: bold;
+            }
+            
+            .print-table td {
+                padding: 1.5mm 3mm;
+                border: 0.75pt solid #000;
+            }
+            
+            .print-table td:first-child {
+                width: 70%;
+                text-align: left;
+                word-wrap: break-word;
+            }
+            
+            .print-table td:last-child {
+                width: 30%;
+                text-align: right;
+            }
+            
+            .print-total {
+                font-weight: bold;
+                background: #f8f8f8 !important;
+            }
+            
+            .print-notes {
+                margin-top: 4mm;
+                font-size: 9pt;
+                padding: 3mm;
+                background: #f9f9f9;
+                border: 0.5pt solid #ddd;
+                border-radius: 1pt;
+                white-space: pre-line;
+            }
+            
+            /* TANDA TANGAN PRINT DENGAN JARAK JAUH */
+            .print-signature {
+                margin-top: 15mm;
+                text-align: right;
+            }
+            
+            .print-date {
+                font-size: 10pt;
+                margin-bottom: 25mm; /* JARAK SANGAT JAUH */
+            }
+            
+            .print-name {
+                font-weight: bold;
+                font-size: 11pt;
+            }
+            
+            @page {
+                margin: 15mm;
+                size: A4;
+            }
+            
+            .action-buttons {
+                display: none !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-wrapper {
+                flex-direction: column;
+            }
+            
+            .signature-section {
+                margin-top: 40px;
+                text-align: center;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-file-invoice"></i> Invoice Generator Notaris</h1>
+            <p>Kantor Notaris Suningsih, SH, M.Kn</p>
+        </header>
+
+        <div class="app-wrapper">
+            <!-- Input Section -->
+            <section class="input-section">
+                <h2><i class="fas fa-edit"></i> Input Data Invoice</h2>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-user"></i> Nama Klien/Perusahaan</label>
+                    <input type="text" id="client-name" placeholder="PT. Bank Mandiri (Persero) Tbk.">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-map-marker-alt"></i> Alamat Klien</label>
+                    <textarea id="client-address" rows="2" placeholder="Jl. Jenderal Sudirman No. 28, RT.5/RW.3, Senayan, Kec. Kebayoran Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12190"></textarea>
+                </div>
+                
+                <div class="input-row">
+                    <div>
+                        <label><i class="fas fa-hashtag"></i> Nomor Invoice</label>
+                        <input type="text" id="invoice-number" value="011/INV/XI/2025">
+                    </div>
+                    <div>
+                        <label><i class="fas fa-calendar-alt"></i> Tanggal Invoice</label>
+                        <input type="date" id="invoice-date">
+                    </div>
+                </div>
+                
+                <h3 style="margin: 20px 0 10px 0; color: #333;"><i class="fas fa-list"></i> Tambah Item Jasa</h3>
+                
+                <div class="form-group">
+                    <label>Nama Jasa</label>
+                    <input type="text" id="item-name" placeholder="Pengikatan HT SHM NO. 1700">
+                </div>
+                
+                <div class="input-row">
+                    <div>
+                        <label>Jumlah</label>
+                        <input type="number" id="item-quantity" value="1" min="1">
+                    </div>
+                    <div>
+                        <label>Harga (Rp)</label>
+                        <input type="number" id="item-price" placeholder="1200000">
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" id="add-item">
+                    <i class="fas fa-plus-circle"></i> Tambah Item
+                </button>
+                
+                <div id="items-container">
+                    <div class="empty-state" id="empty-items">
+                        <i class="fas fa-clipboard-list"></i>
+                        <p>Belum ada item jasa</p>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-success" id="generate-invoice">
+                        <i class="fas fa-file-invoice-dollar"></i> Generate Invoice
+                    </button>
+                    <button class="btn btn-warning" id="reset-form">
+                        <i class="fas fa-redo"></i> Reset Form
+                    </button>
+                    <button class="btn btn-secondary" id="edit-notes-btn">
+                        <i class="fas fa-edit"></i> Edit Catatan
+                    </button>
+                </div>
+            </section>
+            
+            <!-- Preview Section -->
+            <section class="preview-section">
+                <h2><i class="fas fa-eye"></i> Preview Invoice</h2>
+                
+                <div id="invoice-preview">
+                    <div class="empty-state">
+                        <i class="fas fa-file-invoice"></i>
+                        <p>Isi form dan klik Generate untuk melihat preview</p>
+                    </div>
+                </div>
+                
+                <div class="action-buttons" id="print-buttons" style="display: none;">
+                    <button class="btn btn-primary" id="print-invoice">
+                        <i class="fas fa-print"></i> Cetak Invoice
+                    </button>
+                    <button class="btn btn-success" id="save-pdf">
+                        <i class="fas fa-file-pdf"></i> Simpan PDF
+                    </button>
+                    <button class="btn btn-danger" id="clear-preview">
+                        <i class="fas fa-trash"></i> Hapus Preview
+                    </button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Modal Edit Item -->
+    <div class="modal" id="edit-modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-edit"></i> Edit Item</h3>
+            <div class="form-group">
+                <label>Nama Item</label>
+                <input type="text" id="edit-name">
+            </div>
+            <div class="input-row">
+                <div>
+                    <label>Jumlah</label>
+                    <input type="number" id="edit-quantity" min="1">
+                </div>
+                <div>
+                    <label>Harga (Rp)</label>
+                    <input type="number" id="edit-price" min="0">
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button class="btn btn-success" id="save-edit" style="flex: 1;">
+                    <i class="fas fa-save"></i> Simpan
+                </button>
+                <button class="btn btn-danger" id="cancel-edit" style="flex: 1;">
+                    <i class="fas fa-times"></i> Batal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Catatan -->
+    <div class="modal" id="edit-notes-modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-sticky-note"></i> Edit Catatan Invoice</h3>
+            <div class="form-group">
+                <label>Catatan (gunakan enter untuk baris baru)</label>
+                <textarea id="edit-notes-text" rows="8" placeholder="Contoh:
+1. Transfer melalui Rekening Mandiri 006-00-8111007-8 A/N SUNINGSIH.
+2. ACC ttd
+3. Invoice ini sah setelah pembayaran lunas.
+4. Pembayaran sebelum tanggal ..."></textarea>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button class="btn btn-success" id="save-notes" style="flex: 1;">
+                    <i class="fas fa-save"></i> Simpan Catatan
+                </button>
+                <button class="btn btn-danger" id="cancel-notes" style="flex: 1;">
+                    <i class="fas fa-times"></i> Batal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notification-text">Notification</span>
+    </div>
+
+    <script>
+        // Inisialisasi variabel
+        let invoiceItems = [];
+        let currentEditId = null;
+        let notesText = `1. Transfer melalui Rekening Mandiri 006-00-8111007-8 A/N SUNINGSIH.\n2. ACC ttd`;
+        
+        // Format Rupiah
+        function formatRupiah(angka) {
+            if (!angka || isNaN(angka)) return 'Rp 0';
+            return 'Rp ' + angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+        
+        // Tampilkan notifikasi
+        function showNotification(message, type = 'success') {
+            const notif = document.getElementById('notification');
+            const notifText = document.getElementById('notification-text');
+            notifText.textContent = message;
+            notif.className = 'notification show';
+            notif.style.background = type === 'success' ? '#28a745' : 
+                                    type === 'error' ? '#dc3545' : 
+                                    type === 'warning' ? '#ffc107' : '#17a2b8';
+            
+            setTimeout(() => {
+                notif.className = 'notification';
+            }, 3000);
+        }
+        
+        // Set tanggal default
+        document.getElementById('invoice-date').valueAsDate = new Date();
+        
+        // Set catatan default
+        document.getElementById('edit-notes-text').value = notesText;
+        
+        // 1. TAMBAH ITEM
+        document.getElementById('add-item').addEventListener('click', function() {
+            const name = document.getElementById('item-name').value.trim();
+            const qty = parseInt(document.getElementById('item-quantity').value) || 1;
+            const price = parseInt(document.getElementById('item-price').value) || 0;
+            
+            if (!name) {
+                showNotification('Nama item harus diisi!', 'error');
+                return;
+            }
+            
+            if (price <= 0) {
+                showNotification('Harga harus lebih dari 0!', 'error');
+                return;
+            }
+            
+            const newItem = {
+                id: Date.now(),
+                name: name,
+                quantity: qty,
+                price: price,
+                total: qty * price
+            };
+            
+            invoiceItems.push(newItem);
+            updateItemsList();
+            
+            // Reset form
+            document.getElementById('item-name').value = '';
+            document.getElementById('item-quantity').value = 1;
+            document.getElementById('item-price').value = '';
+            document.getElementById('item-name').focus();
+            
+            showNotification('Item berhasil ditambahkan!');
+        });
+        
+        // 2. UPDATE DAFTAR ITEM
+        function updateItemsList() {
+            const container = document.getElementById('items-container');
+            const emptyState = document.getElementById('empty-items');
+            
+            if (invoiceItems.length === 0) {
+                container.innerHTML = '<div class="empty-state" id="empty-items"><i class="fas fa-clipboard-list"></i><p>Belum ada item jasa</p></div>';
+                return;
+            }
+            
+            let html = '';
+            invoiceItems.forEach((item, index) => {
+                html += `
+                    <div class="item-card">
+                        <div class="item-info">
+                            <div class="item-name">${index + 1}. ${item.name}</div>
+                            <div class="item-detail">${item.quantity} x ${formatRupiah(item.price)}</div>
+                        </div>
+                        <div style="display: flex; align-items: center;">
+                            <span class="item-price">${formatRupiah(item.total)}</span>
+                            <div class="item-actions">
+                                <button class="btn btn-info btn-sm" onclick="openEditModal(${item.id})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteItem(${item.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 3. HAPUS ITEM
+        window.deleteItem = function(itemId) {
+            if (confirm('Hapus item ini?')) {
+                invoiceItems = invoiceItems.filter(item => item.id !== itemId);
+                updateItemsList();
+                showNotification('Item dihapus!', 'warning');
+            }
+        };
+        
+        // 4. EDIT ITEM
+        window.openEditModal = function(itemId) {
+            const item = invoiceItems.find(item => item.id === itemId);
+            if (!item) return;
+            
+            currentEditId = itemId;
+            document.getElementById('edit-name').value = item.name;
+            document.getElementById('edit-quantity').value = item.quantity;
+            document.getElementById('edit-price').value = item.price;
+            document.getElementById('edit-modal').style.display = 'flex';
+        };
+        
+        // Simpan edit item
+        document.getElementById('save-edit').addEventListener('click', function() {
+            const name = document.getElementById('edit-name').value.trim();
+            const qty = parseInt(document.getElementById('edit-quantity').value) || 1;
+            const price = parseInt(document.getElementById('edit-price').value) || 0;
+            
+            if (!name) {
+                showNotification('Nama item harus diisi!', 'error');
+                return;
+            }
+            
+            if (price <= 0) {
+                showNotification('Harga harus lebih dari 0!', 'error');
+                return;
+            }
+            
+            const index = invoiceItems.findIndex(item => item.id === currentEditId);
+            if (index !== -1) {
+                invoiceItems[index] = {
+                    ...invoiceItems[index],
+                    name: name,
+                    quantity: qty,
+                    price: price,
+                    total: qty * price
+                };
+                
+                updateItemsList();
+                document.getElementById('edit-modal').style.display = 'none';
+                showNotification('Item berhasil diedit!');
+            }
+        });
+        
+        // Batal edit item
+        document.getElementById('cancel-edit').addEventListener('click', function() {
+            document.getElementById('edit-modal').style.display = 'none';
+            currentEditId = null;
+        });
+        
+        // 5. EDIT CATATAN
+        document.getElementById('edit-notes-btn').addEventListener('click', function() {
+            document.getElementById('edit-notes-text').value = notesText;
+            document.getElementById('edit-notes-modal').style.display = 'flex';
+        });
+        
+        // Simpan catatan
+        document.getElementById('save-notes').addEventListener('click', function() {
+            const newNotes = document.getElementById('edit-notes-text').value.trim();
+            if (!newNotes) {
+                showNotification('Catatan tidak boleh kosong!', 'error');
+                return;
+            }
+            
+            notesText = newNotes;
+            document.getElementById('edit-notes-modal').style.display = 'none';
+            showNotification('Catatan berhasil disimpan!');
+            
+            // Update preview jika invoice sudah digenerate
+            if (document.getElementById('invoice-content')) {
+                document.getElementById('generate-invoice').click();
+            }
+        });
+        
+        // Batal catatan
+        document.getElementById('cancel-notes').addEventListener('click', function() {
+            document.getElementById('edit-notes-modal').style.display = 'none';
+        });
+        
+        // 6. GENERATE INVOICE
+        document.getElementById('generate-invoice').addEventListener('click', function() {
+            const clientName = document.getElementById('client-name').value.trim();
+            const clientAddress = document.getElementById('client-address').value.trim();
+            const invoiceNumber = document.getElementById('invoice-number').value.trim();
+            const invoiceDate = document.getElementById('invoice-date').value;
+            
+            if (!clientName) {
+                showNotification('Nama klien harus diisi!', 'error');
+                return;
+            }
+            
+            if (invoiceItems.length === 0) {
+                showNotification('Tambahkan minimal 1 item!', 'error');
+                return;
+            }
+            
+            // Format tanggal
+            const date = new Date(invoiceDate);
+            const formattedDate = date.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            
+            // Hitung total
+            const total = invoiceItems.reduce((sum, item) => sum + item.total, 0);
+            
+            // Buat HTML invoice untuk PREVIEW
+            let html = `
+                <div class="invoice-preview" id="invoice-content">
+                    <div class="preview-header">
+                        <div class="company-name">KANTOR NOTARIS / PPAT SUNINGSIH, SH, M.KN</div>
+                        <div class="company-address">
+                            Jl. Inspeksi Kalimalang No.50 A, Kelurahan Pondok Bambu, Duren Sawit, Jakarta Timur 13430<br>
+                            Tel. 081386202016, email : notarissuningsih@gmail.com / suningsih_sh@yahoo.co.id
+                        </div>
+                    </div>
+                    
+                    <div class="invoice-title">INVOICE</div>
+                    <div class="invoice-number">Nomor: ${invoiceNumber}</div>
+                    
+                    <div class="client-info">
+                        <div style="font-weight: bold; margin-bottom: 8px;">Kepada Yth :</div>
+                        <div style="font-size: 14px; margin-bottom: 5px;"><strong>${clientName}</strong></div>
+                        <div class="client-address">${clientAddress}</div>
+                    </div>
+                    
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th>PERIHAL</th>
+                                <th>JUMLAH</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            // Tambahkan semua item ke preview
+            invoiceItems.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td style="text-align: right;">${formatRupiah(item.total)}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                            <tr class="total-row">
+                                <td><strong>TOTAL</strong></td>
+                                <td style="text-align: right;"><strong>${formatRupiah(total)}</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="notes">${notesText.replace(/\n/g, '<br>')}</div>
+                    
+                    <!-- TANDA TANGAN DENGAN JARAK JAUH -->
+                    <div class="signature-section">
+                        <div class="signature-date">Jakarta, ${formattedDate}</div>
+                        <div class="signature-name">SUNINGSIH, SH, M.Kn</div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('invoice-preview').innerHTML = html;
+            document.getElementById('print-buttons').style.display = 'flex';
+            
+            showNotification(`Invoice dibuat dengan ${invoiceItems.length} item!`);
+        });
+        
+        // 7. CETAK INVOICE
+        document.getElementById('print-invoice').addEventListener('click', function() {
+            const clientName = document.getElementById('client-name').value.trim();
+            const clientAddress = document.getElementById('client-address').value.trim();
+            const invoiceNumber = document.getElementById('invoice-number').value.trim();
+            const invoiceDate = document.getElementById('invoice-date').value;
+            
+            if (!clientName || invoiceItems.length === 0) {
+                showNotification('Isi semua data terlebih dahulu!', 'error');
+                return;
+            }
+            
+            // Format tanggal
+            const date = new Date(invoiceDate);
+            const formattedDate = date.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            
+            // Hitung total
+            const total = invoiceItems.reduce((sum, item) => sum + item.total, 0);
+            
+            // Buat HTML untuk PRINT
+            const printHTML = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Invoice ${invoiceNumber}</title>
+                    <meta charset="UTF-8">
+                    <style>
+                        @page {
+                            margin: 15mm;
+                            size: A4;
+                        }
+                        body {
+                            font-family: 'Times New Roman', Times, serif;
+                            margin: 0;
+                            padding: 0;
+                            font-size: 11pt;
+                            line-height: 1.4;
+                            color: #000;
+                        }
+                        .print-container {
+                            width: 180mm;
+                            min-height: 267mm;
+                            margin: 0 auto;
+                            padding: 0;
+                        }
+                        .header {
+                            text-align: center;
+                            margin-bottom: 10mm;
+                            padding-bottom: 3mm;
+                            border-bottom: 1pt solid #000;
+                        }
+                        .company {
+                            font-size: 14pt;
+                            font-weight: bold;
+                            margin-bottom: 2mm;
+                            text-transform: uppercase;
+                        }
+                        .address {
+                            font-size: 9pt;
+                            line-height: 1.3;
+                            word-wrap: break-word;
+                        }
+                        .title {
+                            font-size: 18pt;
+                            text-align: center;
+                            margin: 5mm 0 4mm 0;
+                            font-weight: bold;
+                            text-decoration: underline;
+                        }
+                        .number {
+                            text-align: center;
+                            font-size: 11pt;
+                            margin-bottom: 5mm;
+                            font-weight: bold;
+                        }
+                        .client {
+                            margin-bottom: 5mm;
+                            padding-bottom: 2mm;
+                            border-bottom: 0.5pt solid #ccc;
+                        }
+                        .client-title {
+                            font-weight: bold;
+                            margin-bottom: 1mm;
+                        }
+                        .client-address {
+                            white-space: normal;
+                            word-wrap: break-word;
+                            line-height: 1.3;
+                        }
+                        .table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin: 4mm 0;
+                            font-size: 9.5pt;
+                            table-layout: fixed;
+                        }
+                        .table th {
+                            background: #f0f0f0;
+                            padding: 2mm 3mm;
+                            border: 0.75pt solid #000;
+                            text-align: center;
+                            font-weight: bold;
+                        }
+                        .table td {
+                            padding: 1.5mm 3mm;
+                            border: 0.75pt solid #000;
+                        }
+                        .table td:first-child {
+                            width: 70%;
+                            text-align: left;
+                            word-wrap: break-word;
+                        }
+                        .table td:last-child {
+                            width: 30%;
+                            text-align: right;
+                        }
+                        .total-row {
+                            font-weight: bold;
+                            background: #f8f8f8;
+                        }
+                        .notes {
+                            margin-top: 4mm;
+                            font-size: 9pt;
+                            padding: 3mm;
+                            background: #f9f9f9;
+                            border: 0.5pt solid #ddd;
+                            border-radius: 1pt;
+                            white-space: pre-line;
+                        }
+                        /* TANDA TANGAN PRINT DENGAN JARAK JAUH */
+                        .signature {
+                            margin-top: 15mm;
+                            text-align: right;
+                        }
+                        .date {
+                            font-size: 10pt;
+                            margin-bottom: 25mm; /* JARAK SANGAT JAUH */
+                        }
+                        .name {
+                            font-weight: bold;
+                            font-size: 11pt;
+                        }
+                        @media print {
+                            body {
+                                margin: 0;
+                                padding: 0;
+                            }
+                        }
+                    </style>
+                </head>
+                <body onload="window.print(); setTimeout(() => window.close(), 500);">
+                    <div class="print-container">
+                        <div class="header">
+                            <div class="company">KANTOR NOTARIS / PPAT SUNINGSIH, SH, M.KN</div>
+                            <div class="address">
+                                Jl. Inspeksi Kalimalang No.50 A, Kelurahan Pondok Bambu, Duren Sawit, Jakarta Timur 13430<br>
+                                Tel. 081386202016, email : notarissuningsih@gmail.com / suningsih_sh@yahoo.co.id
+                            </div>
+                        </div>
+                        
+                        <div class="title">INVOICE</div>
+                        <div class="number">Nomor: ${invoiceNumber}</div>
+                        
+                        <div class="client">
+                            <div class="client-title">Kepada Yth :</div>
+                            <div style="font-size: 11pt; margin-bottom: 1mm;"><strong>${clientName}</strong></div>
+                            <div class="client-address">${clientAddress}</div>
+                        </div>
+                        
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>PERIHAL</th>
+                                    <th>JUMLAH</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+            
+            // Tambahkan semua item ke tabel print
+            let printContent = printHTML;
+            invoiceItems.forEach(item => {
+                printContent += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td>${formatRupiah(item.total)}</td>
+                    </tr>
+                `;
+            });
+            
+            // Tambahkan total
+            printContent += `
+                                <tr class="total-row">
+                                    <td><strong>TOTAL</strong></td>
+                                    <td><strong>${formatRupiah(total)}</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <div class="notes">${notesText}</div>
+                        
+                        <!-- TANDA TANGAN DENGAN JARAK JAUH -->
+                        <div class="signature">
+                            <div class="date">Jakarta, ${formattedDate}</div>
+                            <div class="name">SUNINGSIH, SH, M.Kn</div>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+        });
+        
+        // 8. SIMPAN PDF - MENGGUNAKAN KONTEN YANG SAMA DENGAN PRINT
+        document.getElementById('save-pdf').addEventListener('click', async function() {
+            showNotification('Membuat PDF...', 'info');
+            
+            try {
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                const invoiceContent = document.getElementById('invoice-content');
+                if (!invoiceContent) {
+                    showNotification('Generate invoice terlebih dahulu!', 'error');
+                    return;
+                }
+                
+                // Clone konten untuk PDF
+                const pdfContent = invoiceContent.cloneNode(true);
+                
+                // Sesuaikan styling untuk PDF
+                pdfContent.style.width = '210mm';
+                pdfContent.style.padding = '15mm';
+                pdfContent.style.margin = '0';
+                pdfContent.style.backgroundColor = 'white';
+                pdfContent.style.position = 'absolute';
+                pdfContent.style.left = '-9999px';
+                
+                // Pastikan jarak TTD sama dengan print
+                const signatureSection = pdfContent.querySelector('.signature-section');
+                if (signatureSection) {
+                    signatureSection.style.marginTop = '15mm';
+                    const signatureDate = signatureSection.querySelector('.signature-date');
+                    if (signatureDate) {
+                        signatureDate.style.marginBottom = '25mm';
+                    }
+                }
+                
+                document.body.appendChild(pdfContent);
+                
+                const canvas = await html2canvas(pdfContent, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 2100,
+                    windowHeight: 2970
+                });
+                
+                document.body.removeChild(pdfContent);
+                
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+                
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+                const imgX = (pdfWidth - imgWidth * ratio) / 2;
+                const imgY = 0;
+                
+                pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+                
+                const invoiceNumber = document.getElementById('invoice-number').value;
+                const fileName = `Invoice_${invoiceNumber.replace(/\//g, '_')}.pdf`;
+                pdf.save(fileName);
+                
+                showNotification(`PDF berhasil disimpan: ${fileName}`);
+                
+            } catch (error) {
+                console.error('Error membuat PDF:', error);
+                showNotification('Gagal membuat PDF. Pastikan invoice sudah digenerate!', 'error');
+            }
+        });
+        
+        // 9. HAPUS PREVIEW
+        document.getElementById('clear-preview').addEventListener('click', function() {
+            if (confirm('Hapus preview invoice?')) {
+                document.getElementById('invoice-preview').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-file-invoice"></i>
+                        <p>Isi form dan klik Generate untuk melihat preview</p>
+                    </div>
+                `;
+                document.getElementById('print-buttons').style.display = 'none';
+                showNotification('Preview dihapus', 'warning');
+            }
+        });
+        
+        // 10. RESET FORM
+        document.getElementById('reset-form').addEventListener('click', function() {
+            if (confirm('Reset semua data?')) {
+                document.getElementById('client-name').value = '';
+                document.getElementById('client-address').value = '';
+                document.getElementById('invoice-number').value = '011/INV/XI/2025';
+                document.getElementById('invoice-date').valueAsDate = new Date();
+                document.getElementById('item-name').value = '';
+                document.getElementById('item-quantity').value = 1;
+                document.getElementById('item-price').value = '';
+                
+                notesText = `1. Transfer melalui Rekening Mandiri 006-00-8111007-8 A/N SUNINGSIH.\n2. ACC ttd`;
+                document.getElementById('edit-notes-text').value = notesText;
+                
+                invoiceItems = [];
+                updateItemsList();
+                
+                document.getElementById('invoice-preview').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-file-invoice"></i>
+                        <p>Isi form dan klik Generate untuk melihat preview</p>
+                    </div>
+                `;
+                document.getElementById('print-buttons').style.display = 'none';
+                
+                showNotification('Form direset', 'warning');
+            }
+        });
+        
+        // 11. SHORTCUT ENTER
+        document.getElementById('item-price').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('add-item').click();
+            }
+        });
+        
+        // Tutup modal klik luar
+        document.getElementById('edit-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.style.display = 'none';
+                currentEditId = null;
+            }
+        });
+        
+        document.getElementById('edit-notes-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.style.display = 'none';
+            }
+        });
+        
+        // Fokus ke input pertama
+        document.getElementById('client-name').focus();
+        
+        // Pesan selamat datang
+        setTimeout(() => {
+            showNotification('Invoice Generator siap digunakan!', 'info');
+        }, 1000);
+    </script>
+</body>
+</html>
